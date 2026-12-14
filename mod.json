@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "exclusion-zone",
+  "name": "Exclusion Zone",
+  "version": "0.1.0",
+  "description": "Zone-survival factions for Mud and Blood: drifters, wardens, bandits, cultists and more, all fighting each other. Early work: the factions are in, the game modes come next. Needs 3FE.",
+  "category": "Gameplay",
+  "tags": ["factions", "total-conversion", "zone"],
+  "authors": [
+    "HappiCroco"
+  ],
+  "homepage": "https://github.com/HappiCroco/exclusion-zone",
+  "enabled": true,
+  "relationships": {
+    "requires": { "3fe": ">=0.1.0" },
+    "load_after": ["3fe"]
+  },
+  "load_priority": 30,
+  "entry_patch": "qm.toml"
+}
