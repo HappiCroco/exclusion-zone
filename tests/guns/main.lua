@@ -1,0 +1,98 @@
+-- Zone guns:  lovec tests/guns
+-- Loads the game's own weaponCreator (from vanilla-src), 3FE, the factions and
+-- script_guns.lua, then checks the new guns (numbers, base, pictures, card text),
+-- the kind each game gun counts as, and the trade at a soldier's first turn.
+local BASE = (love.filesystem.getSource():gsub("[/\\]+$", "")) .. "/../../"
+local VANILLA = BASE .. "../../vanilla-src/"
+
+local function gameFunction(file, name)
+    local f = assert(io.open(VANILLA .. file, "rb"))
+    local text = f:read("*a")
+    f:close()
+    local s = assert(text:find("\nfunction " .. name .. "%("), name .. " not found")
+    local e = assert(text:find("\nend[\r\n]", s + 1))
+    assert(loadstring(text:sub(s + 1, e + 3), "=" .. name))()
+end
+
+function love.load()
+    local ok = true
+    local function check(c, m) if not c then ok = false; print("FAIL " .. m) end end
+
+    gameFunction("includes/urb_engine.lua", "weaponCreator")
+    function randNbr(n) return math.random(n) end
+    -- the game's pictures, as stand-ins (loaded after the mods in the real game)
+    top_stg44, side_stg44, top_mp40, side_mp40 = "TOPSTG", "SIDESTG", "TOPMP40", "SIDEMP40"
+    top_mg42, side_mg42, top_scopedK98, side_scopedK98 = "TOPMG", "SIDEMG", "TOPSCOPE", "SIDESCOPE"
+    for _, n in ipairs({ "infantryUpdate", "vehicleUpdate", "soldierHit", "soldierHit2", "soldierMissed",
+        "soldierMissed2", "death", "gib", "dropLoot", "vehicleHitBySmallArms" }) do _G[n] = function() end end
+    assert(loadfile(BASE .. "../3fe/script_threeFE.lua"))()
+    player = { deployedTroops = {}, deployedVehicles = {} }
+    assert(loadfile(BASE .. "script_factions.lua"))()
+    assert(loadfile(BASE .. "script_guns.lua"))()
+    local EZ, T = exclusionZone, threeFE
+
+    -- 1. every new gun: its own numbers on its base gun, its pictures and card text
+    for tag, gun in pairs(EZ.GUNS) do
+        local w = {}
+        weaponCreator(w, tag)
+        check(w.tag == tag, tag .. ": tag " .. tostring(w.tag))
+        for k, v in pairs(gun.stats) do check(w[k] == v, tag .. "." .. k .. " = " .. tostring(w[k])) end
+        local base = {}
+        weaponCreator(base, gun.base)
+        check(w.sound == base.sound and w.sound ~= nil, tag .. ": sound of " .. gun.base)
+        check(w.ammo == w.maxAmmo and w.jammed == 0, tag .. ": a fresh gun")
+        local pic = gun.picture or gun.base
+        check(rawget(_G, "top_" .. tag) == rawget(_G, "top_" .. pic) and rawget(_G, "side_" .. tag) == rawget(_G, "side_" .. pic)
+            and rawget(_G, "top_" .. tag) ~= nil, tag .. ": pictures")
+        check(type(rawget(_G, "weaponText_" .. tag)) == "string", tag .. ": card text")
+    end
+    -- the game's own guns are untouched
+    local m1 = {}
+    weaponCreator(m1, "m1")
+    check(m1.tag == "m1" and m1.ammo == 8 and m1.damage == 100, "the M1 changed")
+
+    -- 2. every faction has a list, every listed gun exists
+    for _, f in ipairs(EZ.FACTIONS) do
+        local arms = EZ.ARMS[f.id]
+        check(arms ~= nil, "no guns for " .. f.id)
+        for kind, list in pairs(arms or {}) do
+            for _, tag in ipairs(list) do check(EZ.GUNS[tag] ~= nil, f.id .. "." .. kind .. ": unknown gun " .. tag) end
+        end
+    end
+
+    -- 3. what kind of gun each game gun counts as
+    local function kindOf(tag) local w = {}; weaponCreator(w, tag); return EZ.gunKind(w) end
+    check(kindOf("k98") == "rifle" or kindOf("g98") == "rifle", "bolt rifle")
+    check(kindOf("mp40") == "smg", "MP40 kind " .. tostring(kindOf("mp40")))
+    check(kindOf("mg42") == "lmg", "MG42 kind " .. tostring(kindOf("mg42")))
+    check(kindOf("scopedK98") == "sniper", "scoped K98 kind " .. tostring(kindOf("scopedK98")))
+    check(kindOf("shotgun") == nil and kindOf("pz39") == nil and kindOf("irstg44") == nil, "special guns traded")
+    check(kindOf("ak74") == nil, "a Zone gun traded again")
+
+    -- 4. the trade at a soldier's first turn, in a skirmish only, never your men's guns
+    local function soldier(team, gun, yours)
+        local d = { team = team, health = 100, playerControlled = yours and 1 or 0, weapon = {} }
+        weaponCreator(d.weapon, gun)
+        return d
+    end
+    local turn = T.turnHooks[#T.turnHooks]
+    local outside = soldier("cordon", "mp40")
+    turn(outside)
+    check(outside.weapon.tag == "mp40", "traded outside a skirmish")
+    player.ezSkirmish = true
+    local mil, mg, sniper, yours, duty = soldier("cordon", "g98"), soldier("cordon", "mg42"),
+        soldier("cordon", "scopedG43"), soldier("drifters", "m1", true), soldier("wardens", "mp40")
+    for _, d in ipairs({ mil, mg, sniper, yours, duty }) do turn(d) end
+    check(mil.weapon.tag == "ak74", "Military rifleman got " .. mil.weapon.tag)
+    check(mg.weapon.tag == "pkm" and mg.weapon.ammo == 100, "Military gunner got " .. mg.weapon.tag)
+    check(sniper.weapon.tag == "svd", "Military sniper got " .. sniper.weapon.tag)
+    check(yours.weapon.tag == "m1", "your man's gun was traded: " .. yours.weapon.tag)
+    check(duty.weapon.tag == "aks74u", "Duty SMG got " .. duty.weapon.tag)
+    -- once only: a gun he picks up later stays his
+    weaponCreator(mil.weapon, "mp40")
+    turn(mil)
+    check(mil.weapon.tag == "mp40", "traded twice")
+
+    print(ok and "Zone guns: all checks passed" or "Zone guns: FAILED")
+    love.event.quit(ok and 0 or 1)
+end

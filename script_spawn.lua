@@ -26,6 +26,7 @@ local outfits = {
     contractors = { "ezMercSunrise", "ezMercBerill", "ezMercenaries" },
     bandits = { "ezBandits", "ezTrenchCoat", "ezBandits" },
     clearSky = { "ezCS2", "ezCS3a", "ezCS1", "ezClearSky" },
+    wardens = { "ezDuty", "ezDutyBerill", "ezDutyBulat", "ezDutyExo" },
 }
 
 -- Returns the list of soldiers made (fewer than n if the game refused some).

@@ -1,6 +1,6 @@
 # Exclusion Zone: zone-survival factions on top of 3FE (mod 3fe, required). See DESIGN.md.
 [manifest]
-version = "0.2.0"
+version = "0.3.0"
 priority = 30
 
 [[patches]]
@@ -28,6 +28,18 @@ before = "main.lua"
 name = "includes/mods/exclusionZone/skirmish"
 
 [[patches]]
+[patches.module]
+source = "script_emission.lua"
+before = "main.lua"
+name = "includes/mods/exclusionZone/emission"
+
+[[patches]]
+[patches.module]
+source = "script_guns.lua"
+before = "main.lua"
+name = "includes/mods/exclusionZone/guns"
+
+[[patches]]
 [patches.copy]
 target = "main.lua"
 position = "append"
@@ -37,6 +49,8 @@ require("includes/mods/exclusionZone/factions")
 require("includes/mods/exclusionZone/spawn")
 require("includes/mods/exclusionZone/look")
 require("includes/mods/exclusionZone/skirmish")
+require("includes/mods/exclusionZone/emission")
+require("includes/mods/exclusionZone/guns")
 '''
 
 # Apply first so later engine copies insert their 'after' lines above ours.

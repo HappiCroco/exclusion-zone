@@ -11,6 +11,7 @@ local alternatives = {
     contractors = {ezMercSunrise=true, ezMercBerill=true},
     cordon = {ezSoldier=true, ezBerill=true, ezBulat=true, ezMilitary=true},
     drifters = {ezSunrise=true, ezSEVA=true, ezExo=true},
+    wardens = {ezDutyBerill=true, ezDutyBulat=true, ezDutyExo=true},
     choir = {ezMonolithScientific=true, ezMonolithExo=true},
     bandits = {ezTrenchCoat=true},
     clearSky = {ezCS1=true, ezCS3a=true, ezClearSky=true},
@@ -89,6 +90,7 @@ end
 function EZ.finish()
     if not active then return end
     player.ezSkirmish = nil
+    if EZ.emissionReset then EZ.emissionReset() end
     active = false
     T.setMatch("allied", "axis")
 end
@@ -115,6 +117,7 @@ local function start()
     preMNB2Admin()
     if player.gameState ~= 0 then error("Classic did not start") end
     player.ezSkirmish = true
+    if EZ.emissionReset then EZ.emissionReset() end
     enter()
     local squad = { "ezSunrise", "ezSEVA", "ezExo", "ezSunrise" }
     local i = 1

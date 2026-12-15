@@ -105,8 +105,67 @@ The bundled Modular Soldiers engine 0.7.2 lives in `qm/` with its license. The l
 available copy and favors the standalone mod on a tie. Check the bundle with
 `python ../modular-soldiers/tools/bundle.py --check --into .`.
 
+## Emissions (0.3.0)
+
+`script_emission.lua`, Zone Skirmish only, option "Emissions" (on by default).
+
+- **When:** the first emission comes after a wave in 6–10, then every 8–15 waves (`EZ.EMISSION`).
+- **Warning:** a siren (the game's `genericAlarm`) at 60, 30 and 10 seconds, plus a briefing line. A pulsing
+  countdown shows at the top of the screen, and the screen reddens as the blast nears. The screen shakes for
+  the last 12 seconds. The clock stops while the game is paused.
+- **The blast:** everyone alive and **not** inside a building or bunker dies, of every faction, the player's men
+  included. Shelter is the game's own `insideBuilding` / `insideBunker`, the same check that protects from air
+  bursts. The game's infantry update then runs each death. Then a white flash, the V1 blast sound pitched down,
+  and a line with the toll.
+- **No cover-seeking yet:** camps and waves don't look for cover, so a wave caught in the open is wiped.
+- **State:** the clock and the next wave live in the Classic save (`player.ezNextEmission`, `ezEmissionClock`,
+  ...), so a resumed skirmish keeps them. A new or finished skirmish clears them.
+
+## Zone guns (0.3.0)
+
+`script_guns.lua`: eight real-world guns.
+
+| Gun | Tag | Kind |
+|---|---|---|
+| AK-74 | `ak74` | rifle |
+| AKM | `akm` | rifle |
+| G36 | `g36` | rifle |
+| M4 | `m4` | rifle |
+| AKS-74U | `aks74u` | SMG |
+| MP5 | `mp5` | SMG |
+| PKM | `pkm` | machine gun |
+| SVD | `svd` | marksman |
+
+- **How a gun is made:** each one starts from a game gun of the same kind (its sound, magazine and pictures) and
+  takes its own numbers (`EZ.GUNS`). The SVD shows the scoped Kar98k's pictures, since the game has none for the
+  scoped G43.
+- **Who carries what:** `EZ.ARMS` is each faction's list per kind. In Zone Skirmish every soldier who isn't the
+  player's trades his gun once, at his first turn, for one of the same kind: rifle, SMG, machine gun or scoped.
+- **Never traded:** the guns whose behaviour the game ties to their tag (shotgun, slam-fire shotgun, silenced Sten,
+  IR StG 44, AT rifles).
+- **The player's men** keep the game's guns and gun menu.
+
+## Duty suit slots (0.3.0)
+
+`ezDutyBerill`, `ezDutyBulat` and `ezDutyExo` are registered and worn by Duty camps (rotation in
+`script_spawn.lua`). They are in Duty's black with red accents: a red helmet band and filter on the Berill, red chest
+plates and a dark helmet on the Bulat, red trim and filters on the Exoskeleton. Masks, filters and gloves that used
+to be fixed colours are palette fields now; their defaults keep every other suit unchanged. Preview:
+`lovec tests/armor dutysuits`. The colours are in:
+
+- `berillSkins.ezDutyBerill`;
+- `bulatSkins.ezDutyBulat`. Every Bulat colour is now in this palette; it used to be fixed in the drawing code;
+- `exoSkins.ezDutyExo`;
+- plus each one's `register(...)` line, which sets the cloth, highlight, fold and armband tape.
+
+The Berill's trousers, pouches and camo moved into its palette too. Before and after renders of the Berill,
+Bulat and both lineups are pixel-identical.
+
 ## Checks
 
+- `lovec tests/emission`: schedule, sirens, pause, blast (who dies, who is spared), next schedule, option, reset.
+- `lovec tests/guns`: the game's own `weaponCreator` (read from vanilla-src) with the Zone guns: numbers, base,
+  pictures, kinds and the trade.
 - `lovec tests/factions` exercises the menu, camp hooks, relations, tooltip, resume and reset with 3FE.
 - `lovec tests/armor` renders all supported poses with the bundled engine. Add `home` to load the sibling
   Modular Soldiers repo too. The optional `preview` argument prints a base64 PNG contact sheet to stdout.
@@ -122,8 +181,8 @@ available copy and favors the standalone mod on a tie. Check the bundle with
 1. **Zone Skirmish** is built. The kit designs await owner review.
 2. **Faction-pick Classic:** choose the defending and attacking faction before the match; roles follow the pick.
 3. **More looks** can expand each faction's wardrobe after the first three suits have been reviewed.
-4. **The Zone itself:** anomalies (hazard spots on the map), artifacts (loot with effects), emissions (timed
-   storms: get to cover).
+4. **The Zone itself:** emissions are built (0.3.0). Still to do: anomalies (hazard spots on the map),
+   artifacts (loot with effects, maybe left by emissions), AI that runs for cover when the siren sounds.
 5. **Zone maps and travel:** several maps and moving between them, with the mod's own AI (patrols, camps, traders).
 6. **Mutants:** non-human teams (new sprites, melee).
 

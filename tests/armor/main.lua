@@ -22,13 +22,13 @@ local function run(home, preview)
     local kits = { "ezSunrise", "ezSEVA", "ezExo", "ezDuty", "ezFreedom", "ezBandits",
         "ezEcologists", "ezSoldier", "ezMonolith", "ezMercenaries", "ezCS2", "ezMonolithScientific", "ezMonolithExo",
         "ezTrenchCoat", "ezCS1", "ezCS3a", "ezClearSky", "ezBerill", "ezBulat", "ezMilitary",
-        "ezMercSunrise", "ezMercBerill" }
+        "ezMercSunrise", "ezMercBerill", "ezDutyBerill", "ezDutyBulat", "ezDutyExo" }
     local states = { "idle", "aim", "reload3", "pinCover", "proneAim", "pinned", "dead" }
     local labels = { "Sunrise", "SEVA", "Exoskeleton", "Duty", "Freedom", "Bandits", "Ecologists",
         "Military", "Monolith", "Mercenaries", "Clear Sky" }
     local teams = { "drifters", "drifters", "drifters", "wardens", "openSky", "bandits", "institute",
         "cordon", "choir", "contractors", "clearSky", "choir", "choir", "bandits","clearSky","clearSky","clearSky",
-        "cordon","cordon","cordon","contractors","contractors" }
+        "cordon","cordon","cordon","contractors","contractors","wardens","wardens","wardens" }
     local lg = love.graphics
     -- Shared models must use the same drawing code and distinct palettes.
     for _, group in ipairs({
@@ -55,12 +55,16 @@ local function run(home, preview)
     local sheet = closeup and lg.newCanvas(1080, 1020) or preview == "preview" and lg.newCanvas(1120, 1190)
     local skins = {ezSunrise=1, ezDuty=2, ezFreedom=3, ezMonolith=4}
     local columns = {idle=1, aim=2, pinCover=3, proneAim=4, dead=5}
-    local lineup = preview == "skins" or preview == "wardrobe" or preview == "military"
+    local lineup = preview == "skins" or preview == "wardrobe" or preview == "military" or preview == "dutysuits"
     local names = {"LONERS", "DUTY", "FREEDOM", "MONOLITH"}
     if preview == "military" then
         skins = {ezSoldier=1, ezBerill=2, ezBulat=3, ezMilitary=4}
         names = {"MILITARY    /    SOLDIER UNIFORM","MILITARY    /    BERILL-5M",
             "MILITARY    /    SKAT-9 BULAT","MILITARY    /    EXOSKELETON    (OPTIONAL)"}
+    elseif preview == "dutysuits" then
+        skins = {ezDuty=1, ezDutyBerill=2, ezDutyBulat=3, ezDutyExo=4}
+        names = {"DUTY    /    SUNRISE","DUTY    /    BERILL-5M    (SLOT)",
+            "DUTY    /    SKAT-9 BULAT    (SLOT)","DUTY    /    EXOSKELETON    (SLOT)"}
     elseif preview == "skins" then
         skins.ezMercSunrise = 5
         names[5] = "MERCENARIES"
