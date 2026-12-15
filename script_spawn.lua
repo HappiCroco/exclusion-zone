@@ -1,7 +1,7 @@
 -- =========================================================
 -- EXCLUSION ZONE: putting a faction's men on the field.
 -- EZ.spawnSquad(factionId, x, y, n) makes n soldiers with the faction's
--- placeholder look (the game's own soldiers), puts them in the faction's 3FE
+-- base soldier type (the game's own soldiers), puts them in the faction's 3FE
 -- team and makes sure they are nobody's squad: some of the game's spawn
 -- functions make a man one of yours in Classic and count him as a deploy,
 -- which is undone here.
@@ -22,6 +22,11 @@ EZ.LOOKS = {
 }
 
 local COUNTERS = { "mnb2vcDeploy", "mnb2Deployed", "mnb2DeployedTotal" }
+local outfits = {
+    contractors = { "ezMercSunrise", "ezMercBerill", "ezMercenaries" },
+    bandits = { "ezBandits", "ezTrenchCoat", "ezBandits" },
+    clearSky = { "ezCS2", "ezCS3a", "ezCS1", "ezClearSky" },
+}
 
 -- Returns the list of soldiers made (fewer than n if the game refused some).
 function EZ.spawnSquad(factionId, x, y, n)
@@ -38,6 +43,8 @@ function EZ.spawnSquad(factionId, x, y, n)
             d.playerControlled = 0
             d.announced = 1
             d.ezFaction = f.id
+            local rotation = outfits[f.id]
+            if rotation then d.ezKit = rotation[#men % #rotation + 1] end
             if threeFE and threeFE.teams[f.id] then threeFE.setTeam(d, f.id) end
             men[#men + 1] = d
         end

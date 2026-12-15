@@ -1,37 +1,39 @@
 -- =========================================================
 -- EXCLUSION ZONE: the factions and who fights whom.
--- Our own factions for a zone-survival setting (inspired by the genre; no names,
--- factions or looks from another game). Each one becomes a 3FE team
+-- S.T.A.L.K.E.R. display names. Keep the original ids for saves and 3FE.
+-- Each faction becomes a 3FE team
 -- (../3fe/DESIGN.md): `role` is the game's behaviour set it uses by default
 -- ("allied" = the defender's, "axis" = the attacker's German AI), `look` is the
--- placeholder skin from the game's own soldiers until the faction gets its own
+-- base soldier used for spawning, independent of the armor drawn over it
 -- (see script_spawn.lua, LOOKS).
 -- =========================================================
 exclusionZone = exclusionZone or {}
 local EZ = exclusionZone
 
 EZ.FACTIONS = {
-    { id = "drifters",    name = "Drifters",    role = "allied", look = "frenchie",
+    { id = "drifters",    name = "Loners",      role = "allied", look = "frenchie",
       text = "Lone scavengers who live off the Zone. Wary of everyone, loyal to whoever pays." },
-    { id = "wardens",     name = "The Wardens", role = "allied", look = "grunt",
+    { id = "wardens",     name = "Duty",        role = "allied", look = "grunt",
       text = "A sworn order that wants the Zone sealed for good. Disciplined, heavily armed." },
-    { id = "openSky",     name = "Open Sky",    role = "axis",   look = "gi",
-      text = "Free spirits who want the Zone open to all. Sworn enemies of the Wardens." },
-    { id = "cordon",      name = "Cordon Army", role = "axis",   look = "german",
+    { id = "openSky",     name = "Freedom",     role = "axis",   look = "gi",
+      text = "They want the Zone open to all and fight Duty to keep it that way." },
+    { id = "cordon",      name = "Military",    role = "axis",   look = "german",
       text = "State troops holding the perimeter. Shoot first, ask nobody." },
     { id = "bandits",     name = "Bandits",     role = "axis",   look = "volks",
       text = "Raiders and deserters who rob whoever is weaker." },
-    { id = "institute",   name = "Institute",   role = "allied", look = "grunt",
+    { id = "institute",   name = "Ecologists",  role = "allied", look = "grunt",
       text = "Scientists and their hired guards. Neutral, but they defend their labs." },
-    { id = "contractors", name = "Contractors", role = "axis",   look = "jager",
+    { id = "contractors", name = "Mercenaries", role = "axis",   look = "jager",
       text = "Mercenaries on secret contracts. Nobody knows who hires them." },
-    { id = "choir",       name = "The Choir",   role = "axis",   look = "vg",
-      text = "A cult that guards the heart of the Zone and hears it sing." },
+    { id = "choir",       name = "Monolith",    role = "axis",   look = "vg",
+      text = "Fanatics who guard the heart of the Zone against all intruders." },
+    { id = "clearSky",    name = "Clear Sky",   role = "allied", look = "gi",
+      text = "Field researchers who work out of the swamps and study the Zone." },
 }
 
 -- Relations that differ from each faction's default ("hostile" unless set in DEFAULTS).
 -- friend / neutral / hostile, both ways. Neutral = left alone until made hostile.
-EZ.DEFAULTS = { drifters = "neutral", institute = "neutral" }
+EZ.DEFAULTS = { drifters = "neutral", institute = "neutral", clearSky = "neutral" }
 EZ.RELATIONS = {
     { "drifters", "wardens", "neutral" },
     { "drifters", "openSky", "neutral" },
@@ -46,6 +48,9 @@ EZ.RELATIONS = {
     { "institute", "choir", "hostile" },
     { "institute", "cordon", "neutral" },
     { "contractors", "cordon", "neutral" },
+    { "clearSky", "institute", "friend" },
+    { "clearSky", "wardens", "neutral" },
+    { "clearSky", "openSky", "neutral" },
 }
 
 function EZ.faction(id)

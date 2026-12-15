@@ -2,8 +2,8 @@
   "schema_version": 1,
   "id": "exclusion-zone",
   "name": "Exclusion Zone",
-  "version": "0.1.0",
-  "description": "Zone-survival factions for Mud and Blood: drifters, wardens, bandits, cultists and more, all fighting each other. Early work: the factions are in, the game modes come next. Needs 3FE.",
+  "version": "0.2.0",
+  "description": "Lead the Loners against Military waves in Zone Skirmish. Duty and Freedom fight over the middle of the map. Uses your Classic save. Requires 3FE.",
   "category": "Gameplay",
   "tags": ["factions", "total-conversion", "zone"],
   "authors": [

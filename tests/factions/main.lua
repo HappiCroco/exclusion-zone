@@ -102,6 +102,151 @@ function love.load()
     check(targets("openSky") == "bandits,wardens", "open sky shoots " .. targets("openSky"))
     check(targets("bandits") == "drifters,openSky,wardens", "bandits shoot " .. targets("bandits"))
 
+    -- 5. Main menu next to another mod, live QM setting and co-op guard.
+    package.preload["msEngine/exclusion-zone"] = assert(loadfile(BASE .. "qm/msEngine.lua"))
+    require("msEngine/exclusion-zone")
+    assert(loadfile(BASE .. "script_look.lua"))()
+    assert(loadfile(BASE .. "script_skirmish.lua"))()
+    local lastText, mx, my
+    local function noop() end
+    bigFont = { getWidth = function(_, text) return #text * 10 end }
+    nonoFont = { getHeight = function() return 14 end }
+    love.graphics = { push = noop, pop = noop, setColor = noop, setFont = noop, rectangle = noop,
+        print = function(text) lastText = text end }
+    love.mouse.getPosition = function() return mx, my end
+    Button = { new = function(x, y, w, h, label, status, hover, text)
+        return { X = x, Y = y, width = w, height = h, label = label, mouseOverText = text }
+    end }
+    menuPage, buttons = 1, { { X = 310, Y = 686, width = 130 } }
+    QM = { settings = { ["exclusion-zone"] = { skirmishButton = false } } }
+    EZ.menuButtons()
+    check(#buttons == 1, "hidden button")
+    QM.settings["exclusion-zone"].skirmishButton = nil
+    EZ.menuButtons()
+    local button = buttons[2]
+    check(button.X > 440 and button.mouseOverText:find("Classic save"), "menu placement and save warning")
+    mx, my = button.X + 2, button.Y + 2
+    EZ.drawMenu()
+    check(lastText == "Zone Skirmish", "button label")
+    local click = _G[button.label .. "Button"]
+    local loads, briefings = 0, 0
+    function anounceStuff(text)
+        check(text:find("Loners") and text:find("Military"), "briefing names")
+        briefings = briefings + 1
+    end
+    function preMNB2Admin()
+        EZ.resume() -- qm.toml
+        if player.ui_gameStarted == 0 then
+            player.deployedTroops = {}
+            for i = 1, 4 do add("allied", "rifle", 300, 200 + i * 50).playerControlled = 1 end
+            spawnAxisTroops(5000, 200)
+        end
+        player.gameState, player.ui_gameStarted = 0, 1
+    end
+    function menu_classicButton()
+        loads = loads + 1
+        if player.ui_gameStarted == 1 then preMNB2Admin() end
+    end
+    mnbCoop = { net = { role = "host" } }
+    click()
+    check(loads == 0, "single player only")
+    mnbCoop = nil
+
+    -- 6. Already playing Classic, then a fresh skirmish and a later wave.
+    player.ui_gameStarted = 1
+    click()
+    check(#player.deployedTroops == 4 and not player.ezSkirmish and T.playerTeam == "allied", "Classic resume")
+    player.ui_gameStarted = 0
+    click()
+    local troops = player.deployedTroops
+    check(player.ezSkirmish and briefings == 1 and player.mnb2SubGame == 0 and player.mnb2Hardcore == 0, "start")
+    check(troops[1].team == "drifters" and troops[5].team == "cordon", "starting teams")
+    check(EZ.kitFor(troops[1]) == "ezSunrise" and EZ.kitFor(troops[2]) == "ezSEVA"
+        and EZ.kitFor(troops[3]) == "ezExo" and EZ.kitFor(troops[4]) == "ezSunrise", "starting armor")
+    for _, faction in ipairs(EZ.FACTIONS) do
+        check(soldierKits[EZ.kitFor({ team = faction.id })], "missing kit for " .. faction.name)
+    end
+    check(EZ.kitFor(troops[5]) == "ezSoldier" and not troops[5].modularVariant, "Military can still be promoted")
+    local promoted = {team="cordon", tag="axis"}
+    check(EZ.kitFor(promoted) == "ezSoldier", "regular uniform")
+    promoted.tag = "jager"
+    check(EZ.kitFor(promoted) == "ezBerill", "specialist uniform")
+    promoted.tag = "officer"
+    check(EZ.kitFor(promoted) == "ezBulat", "officer uniform")
+    promoted.ezKit = "ezMilitary"
+    check(EZ.kitFor(promoted) == "ezMilitary", "explicit exoskeleton")
+    check(EZ.kitFor({team="bandits", tag="ss"}) == "ezBandits", "Military leaked to another faction")
+    check(EZ.kitFor({ team = "cordon", modularVariant = "stoss" }) == "stoss", "another mod's uniform")
+    spawnAxisTroops(1050, 300)
+    infantryUpdate()
+    check(troops[#troops].team == "cordon" and not troops[#troops].patrolTimer, "Military wave")
+    local counts, first = {}, {}
+    for _, d in ipairs(troops) do
+        if d.ezCamp then
+            counts[d.team] = (counts[d.team] or 0) + 1
+            first[d.team] = first[d.team] or d
+            check(d.playerControlled == 0 and d.patrolTimer >= 3, "camp orders " .. d.team)
+        end
+    end
+    check(counts.bandits == 3 and counts.wardens == 4 and counts.openSky == 4 and counts.institute == 3, "camp sizes")
+    check(first.bandits.x < first.wardens.x and first.wardens.x < first.openSky.x and first.openSky.x < first.institute.x,
+        "camp order")
+    check(first.wardens.rotation == math.rad(270) and first.openSky.rotation == math.rad(90), "facing")
+    check(seen.wardens.openSky and seen.openSky.wardens and not seen.wardens[troops[1].name], "middle fight")
+    check(player.mnb2vcDeploy == 4 and player.mnb2Deployed == 4 and player.mnb2DeployedTotal == 4, "deploys")
+    function alliedFrontLine2() return 100 end
+    function bridgeClearCheck() return 300 end
+    check(EZ.frontLine() == 300, "Ecologists moved the front")
+
+    -- 7. Faction labels respect world coordinates and spotting.
+    player.screenx, player.screeny = 200, 10
+    function convertedId(id) return id == troops[1].id and 1 or -1 end
+    mouseOverId, mouseOverId2 = troops[1].id, -99
+    EZ.drawFaction()
+    check(lastText == "Loners", "allied card")
+    local b = first.bandits
+    mouseOverId, mx, my, b.dead = -99, b.x - 200, b.y - 10, 0
+    EZ.drawFaction()
+    check(lastText == "Bandits", "spotted enemy")
+    lastText, b.flagged = nil, 0
+    EZ.drawFaction()
+    check(not lastText, "unspotted enemy")
+
+    -- 8. Options switches profiles. Resume through vanilla Classic with cold 3FE caches.
+    local saved = player
+    player = {}
+    menuPage = 8
+    EZ.menuButtons()
+    check(T.playerTeam == "allied" and saved.ezSkirmish, "leave to options")
+    T.present = {}
+    player = saved
+    menu_classicButton()
+    check(T.present.wardens and T.present.openSky and T.playerTeam == "drifters", "resume roster")
+    click()
+    check(#troops == 20 and briefings == 1, "duplicated skirmish")
+    EZ.finish() -- postMNB2Mission
+    check(not player.ezSkirmish and T.defaultTeam.axis == "axis" and T.playerTeam == "allied", "end")
+    player.ui_gameStarted = 0
+    preMNB2Admin()
+    infantryUpdate()
+    check(player.deployedTroops[1].team == "allied" and player.deployedTroops[5].team == "axis", "next Classic")
+    mouseOverId = player.deployedTroops[1].id
+    EZ.drawFaction()
+    check(not lastText, "label after skirmish")
+
+    for team, expected in pairs({
+        contractors = {"ezMercSunrise", "ezMercBerill", "ezMercenaries", "ezMercSunrise"},
+        bandits = {"ezBandits", "ezTrenchCoat", "ezBandits"},
+        clearSky = {"ezCS2", "ezCS3a", "ezCS1", "ezClearSky", "ezCS2"},
+    }) do
+        local squad = EZ.spawnSquad(team, 900, 250, #expected)
+        for i, name in ipairs(expected) do
+            check(EZ.kitFor(squad[i]) == name and soldierKits[name], "outfit " .. name)
+        end
+    end
+    check(EZ.kitFor({team="bandits", ezKit="ezCS1"}) == "ezBandits", "foreign uniform")
+    check(EZ.kitFor({team="cordon", tag="fj", ezKit="ezMercBerill"}) == "ezBerill", "Military Berill")
+
     print(ok and "Exclusion Zone factions: all checks passed" or "Exclusion Zone factions: FAILED")
     love.event.quit(ok and 0 or 1)
 end
