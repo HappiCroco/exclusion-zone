@@ -8,13 +8,15 @@ local uniforms = {
 }
 
 local alternatives = {
-    contractors = {ezMercSunrise=true, ezMercBerill=true},
+    institute = {ezEcoSEVA=true, ezSSP99M=true, ezEcoSilver=true, ezEcoAmber=true},
+    contractors = {ezMercSunrise=true, ezMercBerill=true, ezMercSkat=true, ezNighthunter=true},
     cordon = {ezSoldier=true, ezBerill=true, ezBulat=true, ezMilitary=true},
     drifters = {ezSunrise=true, ezSEVA=true, ezExo=true},
-    wardens = {ezDutyBerill=true, ezDutyBulat=true, ezDutyExo=true},
-    choir = {ezMonolithScientific=true, ezMonolithExo=true},
-    bandits = {ezTrenchCoat=true},
-    clearSky = {ezCS1=true, ezCS3a=true, ezClearSky=true},
+    wardens = {ezDutyBerill=true, ezDutyBulat=true, ezDutyExo=true, ezIBAz=true},
+    choir = {ezMonolithScientific=true, ezMonolithExo=true, ezMonolithSkat=true},
+    bandits = {ezTrenchCoat=true, ezLootedSkat=true},
+    openSky = {ezFreedomSkat=true, ezWind=true, ezGuardian=true, ezFreedomExo=true},
+    clearSky = {ezCS1=true, ezCS3a=true, ezCS3b=true, ezClearSky=true, ezCS12p=true},
 }
 
 -- Resolve on draw so Classic's later promotions also change the uniform.
@@ -204,24 +206,54 @@ local function hovered(x, y)
     end
 end
 
+-- One tooltip line: the label in grey, the value in its colour, both outlined.
+local LABEL = { 0.75, 0.75, 0.75 }
+local function outlinedParts(label, value, colour, x, y)
+    local lg = love.graphics
+    local plain = label .. value
+    lg.setColor(0, 0, 0, 1)
+    lg.print(plain, x - 1, y)
+    lg.print(plain, x + 1, y)
+    lg.print(plain, x, y - 1)
+    lg.print(plain, x, y + 1)
+    lg.setColor(1, 1, 1, 1)
+    lg.print({ LABEL, label, colour, value }, x, y)
+end
+
+-- The card: Faction, then the armor lines when script_armor.lua is loaded. Its box
+-- grows upwards from where the old one-line label sat, and drops below the soldier
+-- when there is no room above. x, y are the mouse's screen position.
+function EZ.drawCard(unit, faction, x, y)
+    local lines = { { "Faction: ", faction.name, { 0.95, 0.88, 0.65 } } }
+    for _, l in ipairs(EZ.armorLines and EZ.armorLines(unit) or {}) do lines[#lines + 1] = l end
+    local lg = love.graphics
+    local lineH = nonoFont:getHeight() + 2
+    local h = #lines * lineH + 4
+    local w = 125
+    for _, l in ipairs(lines) do w = math.max(w, nonoFont:getWidth(l[1] .. l[2]) + 12) end
+    -- Clear of Nono Lens on the right and gear below.
+    x = x + 20
+    if x + w > 1250 then x = x - w - 40 end
+    if y > 590 then y = y - 100 end
+    if y < h then
+        x, y = x + (x > 1030 and -w or w), y + 80 -- no room above: beside and below him
+    else
+        y = y - h
+    end
+    x, y = x + player.screenx, y + player.screeny
+    lg.push("all")
+    lg.setFont(nonoFont)
+    lg.setColor(0.12, 0.12, 0.12, 0.75)
+    lg.rectangle("fill", x, y, w, h)
+    for i, l in ipairs(lines) do outlinedParts(l[1], l[2], l[3], x + 5, y + 2 + (i - 1) * lineH) end
+    lg.pop()
+end
+
 function EZ.drawFaction()
     if not active then return end
     local x, y = love.mouse.getPosition()
     local unit = hovered(x + player.screenx, y + player.screeny)
     local faction = unit and EZ.faction(T.teamOf(unit))
     if not faction then return end
-    -- Above the name, clear of Nono Lens on the right and gear below.
-    x = x + 20
-    if x > 1070 then x = x - 200 end
-    if y > 590 then y = y - 100 end
-    local lg = love.graphics
-    local h = nonoFont:getHeight() + 4
-    if y < h then x, y = x + (x > 1030 and -125 or 125), y + 80 else y = y - h end
-    x, y = x + player.screenx, y + player.screeny
-    lg.push("all")
-    lg.setFont(nonoFont)
-    lg.setColor(0.12, 0.12, 0.12, 0.75)
-    lg.rectangle("fill", x, y, 125, h)
-    outlined(faction.name, x + 5, y + 2, 0.95, 0.88, 0.65)
-    lg.pop()
+    EZ.drawCard(unit, faction, x, y)
 end

@@ -23,10 +23,13 @@ EZ.LOOKS = {
 
 local COUNTERS = { "mnb2vcDeploy", "mnb2Deployed", "mnb2DeployedTotal" }
 local outfits = {
-    contractors = { "ezMercSunrise", "ezMercBerill", "ezMercenaries" },
-    bandits = { "ezBandits", "ezTrenchCoat", "ezBandits" },
-    clearSky = { "ezCS2", "ezCS3a", "ezCS1", "ezClearSky" },
-    wardens = { "ezDuty", "ezDutyBerill", "ezDutyBulat", "ezDutyExo" },
+    institute = { "ezEcologists", "ezEcoSEVA", "ezSSP99M", "ezEcoSilver", "ezEcoAmber" },
+    contractors = { "ezMercSunrise", "ezMercBerill", "ezMercenaries", "ezMercSkat", "ezNighthunter" },
+    bandits = { "ezBandits", "ezTrenchCoat", "ezLootedSkat" },
+    clearSky = { "ezCS2", "ezCS3a", "ezCS3b", "ezCS1", "ezClearSky", "ezCS12p" },
+    wardens = { "ezDuty", "ezDutyBerill", "ezDutyBulat", "ezDutyExo", "ezIBAz" },
+    openSky = { "ezWind", "ezGuardian", "ezFreedomSkat", "ezFreedomExo", "ezFreedom" },
+    choir = { "ezMonolith", "ezMonolithScientific", "ezMonolithSkat", "ezMonolithExo" },
 }
 
 -- Returns the list of soldiers made (fewer than n if the game refused some).

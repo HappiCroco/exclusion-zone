@@ -9,20 +9,27 @@ local function font(file, size)
 end
 
 local rows = {
-    {"ezSunrise","ezSEVA","ezExo","ezEcologists"},
-    {"ezBandits","ezTrenchCoat","ezDuty","ezFreedom"},
-    {"ezCS3a","ezCS2","ezCS1","ezClearSky"},
-    {"ezSoldier","ezBerill","ezBulat","ezMilitary"},
-    {"ezMonolith","ezMonolithScientific","ezMonolithExo"},
-    {"ezMercSunrise","ezMercBerill","ezMercenaries"},
+    {"ezSunrise","ezSEVA","ezExo","ezBandits","ezTrenchCoat"},
+    {"ezEcologists","ezEcoSEVA","ezSSP99M","ezEcoSilver","ezEcoAmber"},
+    {"ezWind","ezFreedom","ezGuardian","ezFreedomSkat","ezFreedomExo"},
+    {"ezDuty","ezDutyBerill","ezDutyBulat","ezIBAz","ezDutyExo"},
+    {"ezCS3a","ezCS3b","ezCS2","ezCS1","ezClearSky"},
+    {"ezSoldier","ezBerill","ezBulat","ezMilitary","ezCS12p"},
+    {"ezMonolith","ezMonolithScientific","ezMonolithSkat","ezMonolithExo","ezLootedSkat"},
+    {"ezMercSunrise","ezMercBerill","ezNighthunter","ezMercSkat","ezMercenaries"},
 }
 local names = {
-    ezSunrise="Sunrise", ezSEVA="SEVA", ezExo="Exoskeleton", ezEcologists="SEVA",
+    ezSunrise="Sunrise", ezSEVA="SEVA", ezExo="Exoskeleton", ezEcologists="Orange SEVA",
+    ezEcoSEVA="Combat SEVA", ezSSP99M="SSP-99M Scientific", ezEcoSilver="Silver Exoskeleton", ezEcoAmber="Amber Exoskeleton",
     ezBandits="Bandit Jacket", ezTrenchCoat="Leather Trench Coat", ezDuty="Sunrise", ezFreedom="Sunrise",
-    ezCS3a="CS-3a", ezCS2="CS-2", ezCS1="CS-1", ezClearSky="SEVA",
+    ezCS3a="CS-3a", ezCS3b="CS-3b", ezCS2="CS-2", ezCS1="CS-1", ezClearSky="SEVA",
     ezSoldier="Soldier Uniform", ezBerill="Berill-5M", ezBulat="SKAT-9 Bulat", ezMilitary="Exoskeleton",
     ezMonolith="Monolith Suit", ezMonolithScientific="Scientific Monolith", ezMonolithExo="Exoskeleton",
     ezMercSunrise="Sunrise", ezMercBerill="Berill-5M", ezMercenaries="Exoskeleton",
+    ezDutyBerill="Berill-5M", ezDutyBulat="SKAT-9 Bulat", ezDutyExo="Exoskeleton",
+    ezMonolithSkat="SKAT-9", ezMercSkat="SKAT-9", ezLootedSkat="Looted SKAT-9",
+    ezFreedomSkat="Liberated SKAT-9", ezCS12p="CS-12p SKAT-9", ezIBAz="IBAz", ezNighthunter="STS-N Nighthunter",
+    ezWind="Wind of Freedom", ezGuardian="Guardian of Freedom", ezFreedomExo="Exoskeleton",
 }
 local accents = {
     drifters="ffca53", bandits="cc9976", wardens="f9654f", openSky="acd66e", clearSky="88d8ed",
@@ -51,7 +58,7 @@ return function(kits, teams)
     local title, heading = font("impact.ttf",108),font("ARIALNB.TTF",36)
     local mono,small = font("consolab.ttf",23),font("consola.ttf",20)
     local footer = 240 + #rows * 354
-    local sheet = lg.newCanvas(1680,footer+90)
+    local sheet = lg.newCanvas(2076,footer+90)
     lg.push("all")
     lg.setCanvas(sheet)
     lg.clear(0.079,0.09,0.083,1)
@@ -68,16 +75,16 @@ return function(kits, teams)
     lg.circle("fill",116,112,13)
     caption(title,white,"EXCLUSION",213,40)
     caption(title,gold,"ZONE",213+title:getWidth("EXCLUSION")+18,40)
-    caption(mono,gold,"MUD AND BLOOD   /   MOD",1260,75)
-    caption(mono,white,#kits .. " KITS   /   09 FACTIONS",1260,115)
-    box(gold,56,199,1568,4)
+    caption(mono,gold,"MUD AND BLOOD   /   MOD",1656,75)
+    caption(mono,white,#kits .. " KITS   /   09 FACTIONS",1656,115)
+    box(gold,56,199,1964,4)
     local total = 0
     for r,row in ipairs(rows) do
         for col,id in ipairs(row) do
             local u = assert(units[id],id)
             units[id] = nil
             total = total+1
-            local pitch = 1584 / #row
+            local pitch = 1980 / #row
             local width = pitch - 16
             local x,y = 56+(col-1)*pitch, 230+(r-1)*354
             local tint = accents[u.team]
@@ -95,8 +102,6 @@ return function(kits, teams)
                 local scale = front and 1.8 or 2.6
                 local cx,cy = x+math.floor(width*(front and 0.27 or 0.738)),y+(front and 124 or 127)
                 img:setFilter("nearest","nearest")
-                lg.setColor(0,0,0,0.35)
-                lg.draw(img,cx+3,cy+5,0,scale,scale,w/2,h/2)
                 lg.setColor(1,1,1,1)
                 lg.draw(img,cx,cy,0,scale,scale,w/2,h/2)
             end
@@ -106,9 +111,9 @@ return function(kits, teams)
         end
     end
     assert(total==#kits and not next(units))
-    box("586055",56,footer,1568,2)
+    box("586055",56,footer,1964,2)
     caption(mono,white,"ARMOR COLLECTION",56,footer+26)
-    caption(small,"b5bbae","MODULAR SOLDIERS   /   HAPPICROCO",1624-small:getWidth("MODULAR SOLDIERS   /   HAPPICROCO"),footer+29)
+    caption(small,"b5bbae","MODULAR SOLDIERS   /   HAPPICROCO",2020-small:getWidth("MODULAR SOLDIERS   /   HAPPICROCO"),footer+29)
     lg.pop()
     return sheet
 end

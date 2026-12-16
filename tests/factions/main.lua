@@ -110,9 +110,16 @@ function love.load()
     local lastText, mx, my
     local function noop() end
     bigFont = { getWidth = function(_, text) return #text * 10 end }
-    nonoFont = { getHeight = function() return 14 end }
+    nonoFont = { getHeight = function() return 14 end, getWidth = function(_, text) return #text * 6 end }
     love.graphics = { push = noop, pop = noop, setColor = noop, setFont = noop, rectangle = noop,
-        print = function(text) lastText = text end }
+        print = function(text)
+            if type(text) == "table" then -- coloured text: { colour, string, colour, string }
+                local plain = {}
+                for _, part in ipairs(text) do if type(part) == "string" then plain[#plain + 1] = part end end
+                text = table.concat(plain)
+            end
+            lastText = text
+        end }
     love.mouse.getPosition = function() return mx, my end
     Button = { new = function(x, y, w, h, label, status, hover, text)
         return { X = x, Y = y, width = w, height = h, label = label, mouseOverText = text }
@@ -203,11 +210,11 @@ function love.load()
     function convertedId(id) return id == troops[1].id and 1 or -1 end
     mouseOverId, mouseOverId2 = troops[1].id, -99
     EZ.drawFaction()
-    check(lastText == "Loners", "allied card")
+    check(lastText == "Faction: Loners", "allied card")
     local b = first.bandits
     mouseOverId, mx, my, b.dead = -99, b.x - 200, b.y - 10, 0
     EZ.drawFaction()
-    check(lastText == "Bandits", "spotted enemy")
+    check(lastText == "Faction: Bandits", "spotted enemy")
     lastText, b.flagged = nil, 0
     EZ.drawFaction()
     check(not lastText, "unspotted enemy")
@@ -235,9 +242,13 @@ function love.load()
     check(not lastText, "label after skirmish")
 
     for team, expected in pairs({
-        contractors = {"ezMercSunrise", "ezMercBerill", "ezMercenaries", "ezMercSunrise"},
-        bandits = {"ezBandits", "ezTrenchCoat", "ezBandits"},
-        clearSky = {"ezCS2", "ezCS3a", "ezCS1", "ezClearSky", "ezCS2"},
+        institute = {"ezEcologists","ezEcoSEVA","ezSSP99M","ezEcoSilver","ezEcoAmber","ezEcologists"},
+        contractors = {"ezMercSunrise", "ezMercBerill", "ezMercenaries", "ezMercSkat", "ezNighthunter", "ezMercSunrise"},
+        bandits = {"ezBandits", "ezTrenchCoat", "ezLootedSkat"},
+        clearSky = {"ezCS2", "ezCS3a", "ezCS3b", "ezCS1", "ezClearSky", "ezCS12p", "ezCS2"},
+        choir = {"ezMonolith", "ezMonolithScientific", "ezMonolithSkat", "ezMonolithExo"},
+        openSky = {"ezWind","ezGuardian","ezFreedomSkat","ezFreedomExo","ezFreedom","ezWind"},
+        wardens = {"ezDuty","ezDutyBerill","ezDutyBulat","ezDutyExo","ezIBAz"},
     }) do
         local squad = EZ.spawnSquad(team, 900, 250, #expected)
         for i, name in ipairs(expected) do

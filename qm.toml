@@ -1,6 +1,6 @@
 # Exclusion Zone: zone-survival factions on top of 3FE (mod 3fe, required). See DESIGN.md.
 [manifest]
-version = "0.3.0"
+version = "0.6.0"
 priority = 30
 
 [[patches]]
@@ -33,11 +33,35 @@ source = "script_emission.lua"
 before = "main.lua"
 name = "includes/mods/exclusionZone/emission"
 
+# Zone shotguns (weapon.ezShotgun) get the game's shotgun rules: the close-range hit bonus
+# and double damage up close. The game ties both to the tag "shotgun".
+[[patches]]
+[patches.pattern]
+id = "ez-shotguns"
+target = "includes/urb_engine.lua"
+pattern = 'if(player.deployedTroops[idz].weapon.tag == "shotgun") then'
+position = "at"
+payload = 'if(player.deployedTroops[idz].weapon.tag == "shotgun" or player.deployedTroops[idz].weapon.ezShotgun) then'
+match_indent = true
+times = 2
+
 [[patches]]
 [patches.module]
 source = "script_guns.lua"
 before = "main.lua"
 name = "includes/mods/exclusionZone/guns"
+
+[[patches]]
+[patches.module]
+source = "script_gunPictures.lua"
+before = "main.lua"
+name = "includes/mods/exclusionZone/gunPictures"
+
+[[patches]]
+[patches.module]
+source = "script_armor.lua"
+before = "main.lua"
+name = "includes/mods/exclusionZone/armor"
 
 [[patches]]
 [patches.copy]
@@ -51,6 +75,8 @@ require("includes/mods/exclusionZone/look")
 require("includes/mods/exclusionZone/skirmish")
 require("includes/mods/exclusionZone/emission")
 require("includes/mods/exclusionZone/guns")
+require("includes/mods/exclusionZone/gunPictures")
+require("includes/mods/exclusionZone/armor")
 '''
 
 # Apply first so later engine copies insert their 'after' lines above ours.
@@ -125,5 +151,95 @@ target = "includes/urb_engine.lua"
 pattern = "function alliedFrontLine()"
 position = "after"
 payload = "if exclusionZone and exclusionZone.frontLine and player.ezSkirmish and threeFE.view == threeFE.playerTeam then return exclusionZone.frontLine() end"
+match_indent = true
+times = 1
+
+# ---- Armor (script_armor.lua). Each patch is one line that calls in; outside a Zone
+# Skirmish every call hands back what it was given.
+
+# Bullets and vehicle guns on a soldier (soldierHit, soldierHit2): the vanilla line that
+# applies the damage resist buffs, then the armor's share comes off.
+[[patches]]
+[patches.pattern]
+id = "ez-armor-hit"
+target = "includes/urb_engine.lua"
+pattern = "damage = damage *((100 - player.deployedTroops[tgt].damageResist)/100)"
+position = "after"
+payload = "if exclusionZone and exclusionZone.armorHit then damage = exclusionZone.armorHit(player.deployedTroops[tgt], damage) end"
+match_indent = true
+times = 2
+
+# Blast fragments (exploDamageCheck), near and far ring.
+[[patches]]
+[patches.pattern]
+id = "ez-armor-frag"
+target = "includes/urb_engine.lua"
+pattern = "exDamage = exDamage *((100 - dude.damageResist)/100)"
+position = "after"
+payload = "if exclusionZone and exclusionZone.armorHit then exDamage = exclusionZone.armorHit(dude, exDamage) end"
+match_indent = true
+times = 2
+
+# Melee (cqc): the blow's damage, just before it is taken off the defender's health.
+[[patches]]
+[patches.pattern]
+id = "ez-armor-melee"
+target = "includes/urb_engine.lua"
+pattern = "defender.health = defender.health - damage"
+position = "before"
+payload = "if exclusionZone and exclusionZone.armorHit then damage = exclusionZone.armorHit(defender, damage) end"
+match_indent = true
+times = 1
+
+# Hit chance with a rifle, and with an anti-armor shot: skill minus the armor's bulk.
+[[patches]]
+[patches.pattern]
+id = "ez-armor-aim"
+target = "includes/urb_engine.lua"
+pattern = "local baseBonus  = player.deployedTroops[idz].skill + (player.deployedTroops[idz].tracer *3)"
+position = "at"
+payload = "local baseBonus  = ((exclusionZone and exclusionZone.getEffectiveCombat(player.deployedTroops[idz])) or player.deployedTroops[idz].skill) + (player.deployedTroops[idz].tracer *3)"
+match_indent = true
+times = 1
+
+[[patches]]
+[patches.pattern]
+id = "ez-armor-aim-at"
+target = "includes/ai.lua"
+pattern = "local baseBonus  = player.deployedTroops[idz].skill + 25"
+position = "at"
+payload = "local baseBonus  = ((exclusionZone and exclusionZone.getEffectiveCombat(player.deployedTroops[idz])) or player.deployedTroops[idz].skill) + 25"
+match_indent = true
+times = 1
+
+# Melee skill, attacker's and defender's (parrying in heavy armor is harder too).
+[[patches]]
+[patches.pattern]
+id = "ez-armor-melee-attack"
+target = "includes/urb_engine.lua"
+pattern = "local aSkill = attacker.skill"
+position = "at"
+payload = "local aSkill = (exclusionZone and exclusionZone.getEffectiveCombat(attacker)) or attacker.skill"
+match_indent = true
+times = 1
+
+[[patches]]
+[patches.pattern]
+id = "ez-armor-melee-defend"
+target = "includes/urb_engine.lua"
+pattern = "local dSkill = defender.skill"
+position = "at"
+payload = "local dSkill = (exclusionZone and exclusionZone.getEffectiveCombat(defender)) or defender.skill"
+match_indent = true
+times = 1
+
+# Walking speed: the armor's multiplier, after weapon bulk and before the rough-ground halving.
+[[patches]]
+[patches.pattern]
+id = "ez-armor-speed"
+target = "includes/ai.lua"
+pattern = "if(slowedDown(player.deployedTroops[i]) == true and stepOnRock(player.deployedTroops[i]) == false) then"
+position = "before"
+payload = "if exclusionZone and exclusionZone.getArmorSpeed then currentSpeed = currentSpeed * exclusionZone.getArmorSpeed(player.deployedTroops[i]) end"
 match_indent = true
 times = 1

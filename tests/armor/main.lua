@@ -1,4 +1,4 @@
--- lovec tests/armor [home] [preview|sunrise|duty|scientific|exo|cs1|berill|skat9|skins|wardrobe|military|showcase].
+-- lovec tests/armor [home] [preview|sunrise|duty|scientific|exo|cs1|cs3b|clearsky|berill|skat9|skins|wardrobe|military|dutysuits|heavy|night|freedom|eco|showcase].
 local base = love.filesystem.getSource() .. "/../../"
 local function loadMod(name, file)
     package.preload[name] = assert(loadfile(base .. file))
@@ -22,19 +22,23 @@ local function run(home, preview)
     local kits = { "ezSunrise", "ezSEVA", "ezExo", "ezDuty", "ezFreedom", "ezBandits",
         "ezEcologists", "ezSoldier", "ezMonolith", "ezMercenaries", "ezCS2", "ezMonolithScientific", "ezMonolithExo",
         "ezTrenchCoat", "ezCS1", "ezCS3a", "ezClearSky", "ezBerill", "ezBulat", "ezMilitary",
-        "ezMercSunrise", "ezMercBerill", "ezDutyBerill", "ezDutyBulat", "ezDutyExo" }
+        "ezMercSunrise", "ezMercBerill", "ezDutyBerill", "ezDutyBulat", "ezDutyExo",
+        "ezMonolithSkat", "ezMercSkat", "ezLootedSkat", "ezFreedomSkat", "ezCS12p", "ezIBAz", "ezNighthunter",
+        "ezWind","ezGuardian","ezFreedomExo","ezEcoSEVA","ezSSP99M","ezEcoSilver","ezEcoAmber","ezCS3b" }
     local states = { "idle", "aim", "reload3", "pinCover", "proneAim", "pinned", "dead" }
     local labels = { "Sunrise", "SEVA", "Exoskeleton", "Duty", "Freedom", "Bandits", "Ecologists",
         "Military", "Monolith", "Mercenaries", "Clear Sky" }
     local teams = { "drifters", "drifters", "drifters", "wardens", "openSky", "bandits", "institute",
         "cordon", "choir", "contractors", "clearSky", "choir", "choir", "bandits","clearSky","clearSky","clearSky",
-        "cordon","cordon","cordon","contractors","contractors","wardens","wardens","wardens" }
+        "cordon","cordon","cordon","contractors","contractors","wardens","wardens","wardens",
+        "choir","contractors","bandits","openSky","clearSky","wardens","contractors",
+        "openSky","openSky","openSky","institute","institute","institute","institute","clearSky" }
     local lg = love.graphics
     -- Shared models must use the same drawing code and distinct palettes.
     for _, group in ipairs({
-        {"ezMonolithScientific","ezSEVA","ezEcologists","ezClearSky"},
-        {"ezMonolithExo","ezExo","ezMilitary","ezMercenaries"},
-        {"ezBerill","ezMercBerill"}, {"ezSunrise","ezMercSunrise"},
+        {"ezMonolithScientific","ezSEVA","ezEcologists","ezClearSky","ezEcoSEVA","ezSSP99M"},
+        {"ezMonolithExo","ezExo","ezMilitary","ezMercenaries","ezFreedomExo","ezEcoSilver","ezEcoAmber"},
+        {"ezBerill","ezMercBerill","ezGuardian"}, {"ezSunrise","ezMercSunrise"}, {"ezMonolith","ezNighthunter"},
     }) do
         local original = soldierKits[group[1]]
         for i=2,#group do
@@ -44,27 +48,59 @@ local function run(home, preview)
             assert((variant.vest or variant.berill) ~= (original.vest or original.berill), group[i])
         end
     end
+    assert(soldierKits.ezIBAz.ibaz and not soldierKits.ezIBAz.bulat)
+    assert(soldierKits.ezDutyBulat.bulat.redTabs and not soldierKits.ezBulat.bulat.skat)
+    for _,id in ipairs({"ezMonolithSkat","ezMercSkat","ezLootedSkat","ezFreedomSkat","ezCS12p","ezDutyBulat"}) do
+        local k = soldierKits[id]
+        assert(k.bulat.skat and k.parts.helmet.draw == soldierKits.ezBulat.parts.helmet.draw, id)
+    end
     if preview == "showcase" then
         local poster = require("showcase")(kits, teams)
         print("PNG " .. love.data.encode("string", "base64", poster:newImageData():encode("png")))
         return
     end
     local focus = ({duty="ezDuty", sunrise="ezSunrise", scientific="ezMonolithScientific", exo="ezMonolithExo",
-        cs1="ezCS1", berill="ezBerill", skat9="ezBulat"})[preview]
+        cs1="ezCS1", cs3b="ezCS3b", berill="ezBerill", skat9="ezBulat", night="ezNighthunter"})[preview]
     local closeup = focus ~= nil
     local sheet = closeup and lg.newCanvas(1080, 1020) or preview == "preview" and lg.newCanvas(1120, 1190)
     local skins = {ezSunrise=1, ezDuty=2, ezFreedom=3, ezMonolith=4}
     local columns = {idle=1, aim=2, pinCover=3, proneAim=4, dead=5}
     local lineup = preview == "skins" or preview == "wardrobe" or preview == "military" or preview == "dutysuits"
     local names = {"LONERS", "DUTY", "FREEDOM", "MONOLITH"}
-    if preview == "military" then
+    if preview == "dutyvests" then
+        lineup = true
+        skins = {ezIBAz=1,ezDutyBulat=2}
+        names = {"DUTY    /    IBAz","DUTY    /    SKAT-9 BULAT"}
+    elseif preview == "clearsky" then
+        lineup = true
+        skins = {ezCS3a=1,ezCS3b=2,ezCS2=3,ezCS1=4,ezClearSky=5,ezCS12p=6}
+        names = {"CLEAR SKY    /    CS-3a","CLEAR SKY    /    CS-3b","CLEAR SKY    /    CS-2",
+            "CLEAR SKY    /    CS-1","CLEAR SKY    /    SEVA","CLEAR SKY    /    CS-12p"}
+    elseif preview == "eco" then
+        lineup = true
+        skins = {ezEcologists=1,ezEcoSEVA=2,ezSSP99M=3,ezEcoSilver=4,ezEcoAmber=5}
+        names = {"ECOLOGISTS    /    ORANGE SEVA","ECOLOGISTS    /    COMBAT SEVA",
+            "ECOLOGISTS    /    SSP-99M SCIENTIFIC","ECOLOGISTS    /    SILVER EXOSKELETON",
+            "ECOLOGISTS    /    AMBER EXOSKELETON"}
+    elseif preview == "freedom" then
+        lineup = true
+        skins = {ezWind=1,ezFreedom=2,ezGuardian=3,ezFreedomSkat=4,ezFreedomExo=5}
+        names = {"FREEDOM    /    WIND OF FREEDOM","FREEDOM    /    SUNRISE","FREEDOM    /    GUARDIAN OF FREEDOM",
+            "FREEDOM    /    LIBERATED SKAT-9","FREEDOM    /    EXOSKELETON"}
+    elseif preview == "heavy" then
+        lineup = true
+        skins = {ezMonolithSkat=1,ezMercSkat=2,ezLootedSkat=3,ezFreedomSkat=4,ezCS12p=5,ezIBAz=6,ezNighthunter=7}
+        names = {"MONOLITH    /    SKAT-9","MERCENARIES    /    SKAT-9","BANDITS    /    LOOTED SKAT-9",
+            "FREEDOM    /    LIBERATED SKAT-9","CLEAR SKY    /    CS-12p SKAT-9","DUTY    /    IBAz",
+            "MERCENARIES    /    STS-N NIGHTHUNTER"}
+    elseif preview == "military" then
         skins = {ezSoldier=1, ezBerill=2, ezBulat=3, ezMilitary=4}
         names = {"MILITARY    /    SOLDIER UNIFORM","MILITARY    /    BERILL-5M",
             "MILITARY    /    SKAT-9 BULAT","MILITARY    /    EXOSKELETON    (OPTIONAL)"}
     elseif preview == "dutysuits" then
-        skins = {ezDuty=1, ezDutyBerill=2, ezDutyBulat=3, ezDutyExo=4}
-        names = {"DUTY    /    SUNRISE","DUTY    /    BERILL-5M    (SLOT)",
-            "DUTY    /    SKAT-9 BULAT    (SLOT)","DUTY    /    EXOSKELETON    (SLOT)"}
+        skins = {ezDuty=1, ezDutyBerill=2, ezDutyBulat=3, ezIBAz=4, ezDutyExo=5}
+        names = {"DUTY    /    SUNRISE","DUTY    /    BERILL-5M",
+            "DUTY    /    SKAT-9 BULAT","DUTY    /    IBAz","DUTY    /    EXOSKELETON"}
     elseif preview == "skins" then
         skins.ezMercSunrise = 5
         names[5] = "MERCENARIES"
@@ -93,9 +129,11 @@ local function run(home, preview)
         lg.rectangle("fill", 0, 0, 1080, 60)
         lg.setColor(1, 0.87, 0.55, 1)
         local title = preview == "exo" and "MONOLITH    /    EXOSKELETON"
+            or preview == "night" and "MERCENARIES    /    STS-N NIGHTHUNTER"
             or preview == "berill" and "MILITARY    /    BERILL-5M"
             or preview == "skat9" and "MILITARY    /    SKAT-9 BULAT"
             or preview == "cs1" and "CLEAR SKY    /    CS-1"
+            or preview == "cs3b" and "CLEAR SKY    /    CS-3b"
             or preview == "scientific" and "MONOLITH    /    SCIENTIFIC"
             or (preview == "duty" and "DUTY" or "LONERS") .. "    /    SUNRISE"
         lg.print(title, 24, 17, 0, 1.5)

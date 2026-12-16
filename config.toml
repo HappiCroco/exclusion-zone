@@ -3,4 +3,5 @@ name = "Exclusion Zone"
 options = [
   { id = "skirmishButton", label = "Zone Skirmish button", type = "checkbox", default = true, description = "Show Zone Skirmish on the main menu." },
   { id = "emissions", label = "Emissions", type = "checkbox", default = true, description = "Every few waves, everyone outside a building or bunker dies." },
+  { id = "armor", label = "Armor stats", type = "checkbox", default = true, description = "Suits protect, wear out, weigh and slow their wearers." },
 ]

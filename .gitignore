@@ -4,3 +4,6 @@ dump/
 log/
 dist/
 *.zip
+# previews that show the game's own sprites next to ours
+tools/gunPreview/out/
+tools/armorPreview/out/

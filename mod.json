@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "exclusion-zone",
   "name": "Exclusion Zone",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "description": "Lead the Loners against Military waves in Zone Skirmish. Duty and Freedom fight over the middle of the map. Uses your Classic save. Requires 3FE.",
   "category": "Gameplay",
   "tags": ["factions", "total-conversion", "zone"],
