@@ -6,7 +6,10 @@ end
 
 local function run(home, preview)
     if home then
-        for _, name in ipairs({ "rig", "hands", "props", "dead", "kits", "poseEdits", "poses", "frame", "variants", "paint" }) do
+        local f = assert(io.open(base .. "../modular-soldiers/script_engine.lua", "rb"))
+        local list = f:read("*a"):match("local MODULES = (%b{})")
+        f:close()
+        for name in list:gmatch('"(%w+)"') do
             loadMod("includes/mods/modularSoldiers/" .. name, "../modular-soldiers/script_" .. name .. ".lua")
         end
         loadMod("msEngine/modularSoldiers", "../modular-soldiers/script_engine.lua")
